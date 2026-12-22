@@ -1,18 +1,43 @@
 const STORAGE_KEY = 'rps_moves'
 const DEFAULT_MOVES = ["Rock", "Paper", "Scissors"];
-const NAMES = ["Osiris", "Fire", "Borg"]
+const NAMES = [
+    "Osiris",
+    "Fire",
+    "Borg",
+    "Well",
+    "Water",
+    "Wind",
+    "Earth",
+    "Spark",
+    "Anubis",
+    "Ra",
+    "Thor",
+    "Loki",
+    "Chronos",
+    "Atlas",
+    "Titan",
+    "Golem",
+    "Wraith",
+    "Mirage",
+    "Echo",
+    "Void",
+    "Prism",
+    "Vortex",
+    "Ash",
+    "Frost",
+    "Storm"
+];
 const loadMoves = () => {
     let moves = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
     try {
-        if (Array.isArray(moves) && moves.length >=3 && raw.length % 2 === 1) {
+        if (Array.isArray(moves) && moves.length >=3 && moves.length % 2 === 1) {
             return moves;
         }
     }
     catch {}
     return [...DEFAULT_MOVES];
 }
-let moves = loadMoves();
-let dragIndex = null;
+
 const randomName = (used) => {
     const free = NAMES.filter(n => !used.has(n));
     const pool = free.length ? free : NAMES;
@@ -55,7 +80,7 @@ const render = () =>  {
                     <span class="drag-handle font-monospace text-body-secondary px-1">⋮⋮</span>
                     <span class="font-monospace small text-body-secondary" style="width: 24px;">${idx + 1}</span>
                     <input type="text" class="form-control form-control-sm" value="${name.replace(/"/g, "&quot;")}" />
-                    <button type="button" class="btn btn-outline-danger btn-sm" ${moves.length <= 3 ? "disabled" : ""}>Remove</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm" ${moves.length <= 3 ? "disabled" : ""}><i class="bi bi-trash3"></i></button>
                 `;
 
         li.querySelector("input").addEventListener("change", (e) => {
@@ -66,7 +91,6 @@ const render = () =>  {
         li.querySelector("button").addEventListener("click", () => {
             if (moves.length <= 3) return;
             moves.splice(idx, 1);
-            if (moves.length % 2 === 0 && moves.length > 3) moves.pop();
             render();
             saveMoves();
         });
@@ -86,11 +110,10 @@ const render = () =>  {
         list.appendChild(li);
     });
 }
-document.getElementById("addPairBtn").addEventListener("click", async () => {
+document.getElementById("addBtn").addEventListener("click", async () => {
     const used = new Set(moves);
     const a = randomName(used); used.add(a);
-    const b = randomName(used);
-    moves.push(a, b);
+    moves.push(a);
     render();
     saveMoves();
 });
@@ -103,4 +126,6 @@ document.getElementById("resetBtn").addEventListener("click", async () => {
 
 document.getElementById("saveBtn").addEventListener("click", saveMoves);
 
+let moves = loadMoves();
+let dragIndex = null;
 render();

@@ -4,16 +4,6 @@ const DEFAULT_MOVES = ["Rock", "Paper", "Scissors"];
 let currentCommit = null;
 let lastReveal = null;
 
-function showAlert(msg) {
-    const box = document.getElementById("alertBox");
-    box.textContent = msg;
-    box.classList.remove("d-none");
-}
-
-function hideAlert() {
-    document.getElementById("alertBox").classList.add("d-none");
-}
-
 function getMoves() {
     try {
         const raw = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
@@ -52,12 +42,10 @@ async function initCommit() {
     });
     if (!res.ok) return;
     currentCommit = await res.json();
-    document.getElementById("commitHash").textContent = `commit: ${currentCommit.commit}`;
     document.getElementById("verifyCommit").textContent = currentCommit.commit;
 }
 
 async function playMove(move) {
-    hideAlert();
     const moves = getMoves();
     document.getElementById("playerPick").textContent = move;
 
@@ -69,7 +57,6 @@ async function playMove(move) {
 
     if (res.status === 400) {
         sessionStorage.removeItem(STORAGE_KEY);
-        showAlert("Invalid move set in sessionStorage — reset to Rock / Paper / Scissors.");
         renderMoves();
         await initCommit();
         return;
@@ -109,27 +96,7 @@ document.getElementById("verifyBtn").addEventListener("click", async () => {
         body: JSON.stringify(lastReveal)
     });
     const ok = res.ok && (await res.json()).valid;
-    status.textContent = ok ? "Valid — CPU did not cheat" : "Mismatch!";
-});
-
-document.getElementById("chatForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const input = document.getElementById("chatInput");
-    const q = input.value.trim();
-    if (!q) return;
-    input.value = "";
-
-    const log = document.getElementById("chatLog");
-    log.innerHTML += `<div class="p-2 rounded bg-warning-subtle text-warning-emphasis small ms-4">${q}</div>`;
-
-    const res = await fetch("/api/ask", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, moves: getMoves() })
-    });
-    const data = res.ok ? await res.json() : { answer: "AI endpoint unavailable." };
-    log.innerHTML += `<div class="p-2 rounded border bg-body-secondary small me-4">${data.answer}</div>`;
-    log.scrollTop = log.scrollHeight;
+    status.textContent = ok ? "Valid!" : "Mismatch!";
 });
 
 renderMoves();

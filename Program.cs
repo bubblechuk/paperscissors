@@ -6,12 +6,11 @@ using PaperScissors.Dtos;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-
 var app = builder.Build();
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
+
 byte[] hmacKey = RandomNumberGenerator.GetBytes(32);
 var rounds = new ConcurrentDictionary<string, PendingRound>();
 
@@ -24,7 +23,7 @@ static string ComputeCommit(byte[] key, string cpuMove, string nonce)
     var hash = HMACSHA256.HashData(key, payload);
     return Convert.ToHexString(hash).ToLowerInvariant();
 }
-var ValidateMoves = (string[] moves) =>
+var validateMoves = (string[] moves) =>
 {
     if (moves.Length < 3 || moves.Length % 2 == 0)
     {
@@ -35,7 +34,7 @@ app.MapPost("/api/play", ([FromBody] PlayDto dto) =>
 {
     try
     {
-        ValidateMoves.Invoke(dto.moves);
+        validateMoves.Invoke(dto.moves);
         if (string.IsNullOrWhiteSpace(dto.roundId) || !rounds.TryRemove(dto.roundId, out var round))
             return Results.BadRequest("Invalid or expired roundId");
         int playerIndex = Array.IndexOf(dto.moves, dto.move);
@@ -43,13 +42,15 @@ app.MapPost("/api/play", ([FromBody] PlayDto dto) =>
         if (playerIndex < 0 || cpuIndex < 0)
             return Results.BadRequest("Move not found in moves list");
 
-        string outcome;
+        int n = dto.moves.Length;
+        int half = (n - 1) / 2;
+        int diff = (playerIndex - cpuIndex + n) % n;
 
-        if (playerIndex > cpuIndex && playerIndex != dto.moves.Length - 1 ||
-
-            playerIndex < cpuIndex && cpuIndex == dto.moves.Length - 1) outcome = "lose";
-
-        else outcome = "win";
+        string outcome = diff == 0
+            ? "draw"
+            : diff <= half
+                ? "win"
+                : "lose";
 
         return Results.Ok(new PlayResultDto()
         {
@@ -65,9 +66,9 @@ app.MapPost("/api/play", ([FromBody] PlayDto dto) =>
     }
 
 });
-app.MapPost("/api/commit", ([FromBody] CommitDto dto) =>
+app.MapPost("/api/commit", ([FromBody] MovesDto dto) =>
 {
-    ValidateMoves.Invoke(dto.moves);
+    validateMoves.Invoke(dto.moves);
     var cpuMove = dto.moves[RandomNumberGenerator.GetInt32(dto.moves.Length)];
     var nonce = CreateNonce();
     var commit = ComputeCommit(hmacKey, cpuMove, nonce);
@@ -90,13 +91,24 @@ app.MapPost("/api/verify", ([FromBody] PlayResultDto dto) =>
     bool valid = a.Length == b.Length && CryptographicOperations.FixedTimeEquals(a, b);
     return Results.Ok(new { valid });
 });
-app.MapPost("/api/settings/validate", ([FromBody] string body) => 
+app.MapPost("/api/settings/validate", ([FromBody] MovesDto? dto) =>
 {
-    Console.WriteLine(body);
-});
-app.MapPost("/api/ask", ([FromBody] string body) => 
-{
-    Console.WriteLine(body);
+    if (dto?.moves is null)
+        return Results.BadRequest();
+
+    var normalized = dto.moves
+        .Select(m => m?.Trim())
+        .Where(m => !string.IsNullOrWhiteSpace(m))
+        .Cast<string>()
+        .ToArray();
+
+    if (normalized.Length < 3 || normalized.Length % 2 == 0)
+        return Results.BadRequest();
+
+    if (normalized.Distinct(StringComparer.OrdinalIgnoreCase).Count() != normalized.Length)
+        return Results.BadRequest();
+
+    return Results.Ok(new { moves = normalized });
 });
 
 app.Run();
