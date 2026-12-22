@@ -11,7 +11,6 @@ var app = builder.Build();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-byte[] hmacKey = RandomNumberGenerator.GetBytes(32);
 var rounds = new ConcurrentDictionary<string, PendingRound>();
 
 static string CreateNonce() =>
@@ -57,6 +56,7 @@ app.MapPost("/api/play", ([FromBody] PlayDto dto) =>
             cpuMove = round.CpuMove,
             nonce = round.Nonce,
             commit = round.Commit,
+            key = Convert.ToHexString(round.Key).ToLowerInvariant(),
             outcome = outcome
         });
     }
@@ -68,23 +68,41 @@ app.MapPost("/api/play", ([FromBody] PlayDto dto) =>
 });
 app.MapPost("/api/commit", ([FromBody] MovesDto dto) =>
 {
-    validateMoves.Invoke(dto.moves);
-    var cpuMove = dto.moves[RandomNumberGenerator.GetInt32(dto.moves.Length)];
-    var nonce = CreateNonce();
-    var commit = ComputeCommit(hmacKey, cpuMove, nonce);
-    var roundId = Guid.NewGuid().ToString("N");
-    rounds[roundId] = new PendingRound(cpuMove, nonce, commit);
-    return Results.Ok(new { roundId, commit });
+    try
+    {
+        validateMoves.Invoke(dto.moves);
+        var cpuMove = dto.moves[RandomNumberGenerator.GetInt32(dto.moves.Length)];
+        var nonce = CreateNonce();
+        var key = RandomNumberGenerator.GetBytes(32);
+        var commit = ComputeCommit(key, cpuMove, nonce);
+        var roundId = Guid.NewGuid().ToString("N");
+        rounds[roundId] = new PendingRound(cpuMove, nonce, commit, key);
+        return Results.Ok(new { roundId, commit });
+    }
+    catch (Exception e)
+    {
+        return Results.BadRequest(e.Message);
+    }
 });
-app.MapPost("/api/verify", ([FromBody] PlayResultDto dto) => 
+app.MapPost("/api/verify", ([FromBody] PlayResultDto dto) =>
 {
     if (string.IsNullOrWhiteSpace(dto.cpuMove) ||
         string.IsNullOrWhiteSpace(dto.nonce) ||
-        string.IsNullOrWhiteSpace(dto.commit))
+        string.IsNullOrWhiteSpace(dto.commit) ||
+        string.IsNullOrWhiteSpace(dto.key))
     {
         return Results.Ok(new { valid = false });
     }
-    var expected = ComputeCommit(hmacKey, dto.cpuMove, dto.nonce);
+    byte[] key;
+    try
+    {
+        key = Convert.FromHexString(dto.key);
+    }
+    catch (FormatException)
+    {
+        return Results.Ok(new { valid = false });
+    }
+    var expected = ComputeCommit(key, dto.cpuMove, dto.nonce);
     var a = Encoding.UTF8.GetBytes(expected);
     var b = Encoding.UTF8.GetBytes(dto.commit.Trim().ToLowerInvariant());
 
@@ -113,4 +131,4 @@ app.MapPost("/api/settings/validate", ([FromBody] MovesDto? dto) =>
 
 app.Run();
 
-record PendingRound(string CpuMove, string Nonce, string Commit);
+record PendingRound(string CpuMove, string Nonce, string Commit, byte[] Key);

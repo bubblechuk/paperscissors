@@ -66,9 +66,11 @@ async function playMove(move) {
     const data = await res.json();
     lastReveal = data;
     document.getElementById("cpuPick").textContent = data.cpuMove;
+    document.getElementById("lastCommit").textContent = data.commit;
     document.getElementById("verifyReveal").textContent = JSON.stringify({
         cpuMove: data.cpuMove,
-        nonce: data.nonce
+        nonce: data.nonce,
+        key: data.key
     });
 
     const badge = document.getElementById("outcomeBadge");
@@ -84,18 +86,54 @@ async function playMove(move) {
 
 document.getElementById("newRoundBtn").addEventListener("click", initCommit);
 
+function hexToBytes(hex) {
+    const bytes = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < bytes.length; i++) {
+        bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    }
+    return bytes;
+}
+
+async function verifyHmac(data) {
+    const { cpuMove, nonce, commit, key } = data ?? {};
+    if (!cpuMove || !nonce || !commit || !key) return false;
+    if (globalThis.crypto?.subtle) {
+        try {
+            const cryptoKey = await crypto.subtle.importKey(
+                "raw",
+                hexToBytes(key),
+                { name: "HMAC", hash: "SHA-256" },
+                false,
+                ["sign"]
+            );
+            const signature = await crypto.subtle.sign(
+                "HMAC",
+                cryptoKey,
+                new TextEncoder().encode(`${cpuMove}:${nonce}`)
+            );
+            const expected = [...new Uint8Array(signature)]
+                .map(b => b.toString(16).padStart(2, "0"))
+                .join("");
+            return expected === commit.trim().toLowerCase();
+        } catch {
+            return false;
+        }
+    }
+    const res = await fetch("/api/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+    });
+    return res.ok && (await res.json()).valid;
+}
+
 document.getElementById("verifyBtn").addEventListener("click", async () => {
     const status = document.getElementById("verifyStatus");
     if (!lastReveal) {
         status.textContent = "Play a round first.";
         return;
     }
-    const res = await fetch("/api/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(lastReveal)
-    });
-    const ok = res.ok && (await res.json()).valid;
+    const ok = await verifyHmac(lastReveal);
     status.textContent = ok ? "Valid!" : "Mismatch!";
 });
 

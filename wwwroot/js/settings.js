@@ -83,7 +83,15 @@ const render = () =>  {
                     <button type="button" class="btn btn-outline-danger btn-sm" ${moves.length <= 3 ? "disabled" : ""}><i class="bi bi-trash3"></i></button>
                 `;
 
-        li.querySelector("input").addEventListener("change", (e) => {
+        const input = li.querySelector("input");
+        const placeCaretAtEnd = () => input.setSelectionRange(input.value.length, input.value.length);
+
+        input.addEventListener("focus", () => requestAnimationFrame(placeCaretAtEnd));
+        input.addEventListener("click", () => requestAnimationFrame(() => {
+            if (input.selectionStart === 0 && input.selectionEnd === 0) placeCaretAtEnd();
+        }));
+
+        input.addEventListener("change", (e) => {
             moves[idx] = e.target.value.trim() || randomName(new Set(moves));
             saveMoves();
         });
@@ -98,18 +106,33 @@ const render = () =>  {
         li.addEventListener("dragstart", () => { dragIndex = idx; li.classList.add("opacity-50"); });
         li.addEventListener("dragend", () => { dragIndex = null; li.classList.remove("opacity-50"); });
         li.addEventListener("dragover", (e) => e.preventDefault());
-        li.addEventListener("drop", (e) => {
-            e.preventDefault();
-            if (dragIndex === null || dragIndex === idx) return;
-            const [moved] = moves.splice(dragIndex, 1);
-            moves.splice(idx, 0, moved);
-            render();
-            saveMoves();
-        });
 
         list.appendChild(li);
     });
 }
+
+const moveList = document.getElementById("moveList");
+moveList.addEventListener("dragover", (e) => e.preventDefault());
+moveList.addEventListener("drop", (e) => {
+    e.preventDefault();
+    if (dragIndex === null) return;
+
+    const items = [...moveList.children];
+    let targetIndex = 0;
+    while (targetIndex < items.length) {
+        const rect = items[targetIndex].getBoundingClientRect();
+        if (e.clientY < rect.top + rect.height / 2) break;
+        targetIndex++;
+    }
+
+    if (targetIndex > dragIndex) targetIndex--;
+    if (targetIndex === dragIndex) return;
+
+    const [moved] = moves.splice(dragIndex, 1);
+    moves.splice(targetIndex, 0, moved);
+    render();
+    saveMoves();
+});
 document.getElementById("addBtn").addEventListener("click", async () => {
     const used = new Set(moves);
     const a = randomName(used); used.add(a);
@@ -123,8 +146,6 @@ document.getElementById("resetBtn").addEventListener("click", async () => {
     render();
     saveMoves();
 });
-
-document.getElementById("saveBtn").addEventListener("click", saveMoves);
 
 let moves = loadMoves();
 let dragIndex = null;
