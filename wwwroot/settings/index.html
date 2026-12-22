@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+    <link rel="stylesheet" href="/css/bootstrap/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/bootstrap-icons/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="d-flex align-items-center" style="height: 100vh">
+<div class="mainBlock container card p-4" style="max-width: 680px;">
+    <header class="border-bottom mb-4 pb-3">
+        <div class="d-flex justify-content-between">
+            <div>
+                <h3>Settings</h3>
+                <small>Configure moves</small>
+            </div>
+            <div>
+                <a href="/" class="btn btn-secondary">
+                    <i class="bi bi-arrow-return-left"></i>
+                    Back to game
+                </a>
+            </div>
+        </div>
+    </header>
+    <main>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <button id="addPairBtn" class="btn btn-success mr-2">
+                <i class="bi bi-plus-lg"></i>
+                Add Moves</button>
+            <button id="resetBtn" class="btn btn-danger mr-2">
+                <i class="bi bi-trash3"></i>
+                Reset Moves</button>
+            <button id="saveBtn" class="btn btn-primary mr-2">
+                <i class="bi bi-floppy"></i>
+                Save and Confirm</button>
+            <span id="validationMsg" class="ms-auto small text-body-secondary"></span>
+        </div>
+        <ul id="moveList" class="list-group gap-2"></ul>
+    </main>
+</div>
+</body>
+<script src="/js/settings.js"></script>
+</html>

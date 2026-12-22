@@ -1,0 +1,106 @@
+const STORAGE_KEY = 'rps_moves'
+const DEFAULT_MOVES = ["Rock", "Paper", "Scissors"];
+const NAMES = ["Osiris", "Fire", "Borg"]
+const loadMoves = () => {
+    let moves = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
+    try {
+        if (Array.isArray(moves) && moves.length >=3 && raw.length % 2 === 1) {
+            return moves;
+        }
+    }
+    catch {}
+    return [...DEFAULT_MOVES];
+}
+let moves = loadMoves();
+let dragIndex = null;
+const randomName = (used) => {
+    const free = NAMES.filter(n => !used.has(n));
+    const pool = free.length ? free : NAMES;
+    return pool[Math.floor(Math.random() * pool.length)];
+}
+
+const saveMoves = async () => {
+    if (moves.length < 3 || moves.length % 2 === 0) {
+        setMsg("Need an odd number ≥ 3", "text-danger");
+        return;
+    }
+    const res = await fetch("/api/settings/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ moves })
+    });
+    if (!res.ok) {
+        setMsg("Server rejected moves", "text-danger");
+        return;
+    }
+    const data = await res.json();
+    moves = data.moves ?? moves;
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(moves));
+    setMsg(`Saved (${moves.length} moves)`, "text-success");
+}
+const setMsg = (text, cls) => {
+    const vm = document.getElementById("validationMsg");
+    vm.textContent = text;
+    vm.className = `ms-auto small ${cls}`;
+}
+const render = () =>  {
+    const list = document.getElementById("moveList");
+    list.innerHTML = "";
+
+    moves.forEach((name, idx) => {
+        const li = document.createElement("li");
+        li.draggable = true;
+        li.className = "list-group-item d-flex align-items-center gap-2 rounded border";
+        li.innerHTML = `
+                    <span class="drag-handle font-monospace text-body-secondary px-1">⋮⋮</span>
+                    <span class="font-monospace small text-body-secondary" style="width: 24px;">${idx + 1}</span>
+                    <input type="text" class="form-control form-control-sm" value="${name.replace(/"/g, "&quot;")}" />
+                    <button type="button" class="btn btn-outline-danger btn-sm" ${moves.length <= 3 ? "disabled" : ""}>Remove</button>
+                `;
+
+        li.querySelector("input").addEventListener("change", (e) => {
+            moves[idx] = e.target.value.trim() || randomName(new Set(moves));
+            saveMoves();
+        });
+
+        li.querySelector("button").addEventListener("click", () => {
+            if (moves.length <= 3) return;
+            moves.splice(idx, 1);
+            if (moves.length % 2 === 0 && moves.length > 3) moves.pop();
+            render();
+            saveMoves();
+        });
+
+        li.addEventListener("dragstart", () => { dragIndex = idx; li.classList.add("opacity-50"); });
+        li.addEventListener("dragend", () => { dragIndex = null; li.classList.remove("opacity-50"); });
+        li.addEventListener("dragover", (e) => e.preventDefault());
+        li.addEventListener("drop", (e) => {
+            e.preventDefault();
+            if (dragIndex === null || dragIndex === idx) return;
+            const [moved] = moves.splice(dragIndex, 1);
+            moves.splice(idx, 0, moved);
+            render();
+            saveMoves();
+        });
+
+        list.appendChild(li);
+    });
+}
+document.getElementById("addPairBtn").addEventListener("click", async () => {
+    const used = new Set(moves);
+    const a = randomName(used); used.add(a);
+    const b = randomName(used);
+    moves.push(a, b);
+    render();
+    saveMoves();
+});
+
+document.getElementById("resetBtn").addEventListener("click", async () => {
+    moves = [...DEFAULT_MOVES];
+    render();
+    saveMoves();
+});
+
+document.getElementById("saveBtn").addEventListener("click", saveMoves);
+
+render();

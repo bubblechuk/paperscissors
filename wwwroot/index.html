@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>🪨 ✂️ 📄</title>
+    <link rel="stylesheet" href="/css/bootstrap/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/bootstrap-icons/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="d-flex align-items-center" style="height: 100vh">
+<div class="mainBlock container card p-4">
+    <header class="border-bottom mb-4 pb-3">
+    <div class="d-flex justify-content-between">
+        <div>
+            <h3>Rock, Paper, Scissors!</h3>
+            <small>A little web game</small>
+        </div>
+        <div>
+    <a href="/settings" class="btn btn-secondary">
+        <i class="bi bi-gear"></i></a>
+        </div>
+    </div>
+    <div id="alertBox" class="alert alert-warning d-none small" role="alert"></div>
+    </header>
+    <main>
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-body py-4 bg-light">
+                        <div class="row text-center align-items-center g-3">
+                            <div class="col-4">
+                                <div class="small text-body-secondary">You</div>
+                                <div id="playerPick" class="fs-5 fw-semibold border rounded py-3 mt-1 bg-white">—</div>
+                            </div>
+                            <div class="col-4">
+                                <span id="outcomeBadge" class="badge text-bg-secondary px-3 py-2">READY</span>
+                                <div id="commitHash" class="small text-body-secondary text-truncate mt-2">
+                                    Waiting for new game...
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="small text-body-secondary">CPU</div>
+                                <div id="cpuPick" class="fs-5 fw-semibold border rounded py-3 mt-1 bg-white">—</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-body-secondary fw-semibold">Choose your move</span>
+                    <button id="newRoundBtn" type="button" class="btn btn-link btn-sm text-decoration-none p-0">
+                        New commit
+                    </button>
+                </div>
+                <div id="movesGrid" class="row row-cols-2 row-cols-sm-3 g-2 mb-4"></div>
+
+                <div class="card bg-secondary text-white">
+                    <div class="card-body small">
+                        <div class="text-break mb-1">commit: <span id="verifyCommit">—</span></div>
+                        <div class="text-break mb-2">reveal: <span id="verifyReveal">—</span></div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button id="verifyBtn" type="button" class="btn btn-light btn-sm">Check HMAC</button>
+                            <span id="verifyStatus" class="text-white"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card h-100">
+                    <div class="card-header bg-warning">
+                        <div class="fw-bold">AI Chat</div>
+                        <small>Ask about moves and strategy</small>
+                    </div>
+                    <div id="chatLog" class="card-body d-flex flex-column gap-2">
+                        
+                    </div>
+                    <form id="chatForm" class="card-footer d-flex gap-2 bg-secondary">
+                        <input id="chatInput" class="form-control" placeholder="Ask something..."/>
+                        <button type="submit" class="btn btn-warning">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-send" viewBox="0 0 16 16">
+                            <path d="M15.854.146a.5.5 0 0 1 .11.54l-5.819 14.547a.75.75 0 0 1-1.329.124l-3.178-4.995L.643 7.184a.75.75 0 0 1 .124-1.33L15.314.037a.5.5 0 0 1 .54.11ZM6.636 10.07l2.761 4.338L14.13 2.576zm6.787-8.201L1.591 6.602l4.339 2.76z"/>
+                        </svg></button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+
+</div>
+</body>
+<script src="/js/script.js"></script>
+</html>
